@@ -1,0 +1,12 @@
+[package]
+name = "teak"
+version.workspace = true
+edition.workspace = true
+description = "Primitives for building robot applications in Rust"
+repository = "https://github.com/zero-robotic/teak"
+readme = "../../README.md"
+license.workspace = true
+
+[dependencies]
+bytes = "1"
+prost.workspace = true

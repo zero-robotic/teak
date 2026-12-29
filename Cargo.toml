@@ -1,16 +1,3 @@
-[package]
-name = "teak"
-version = "0.1.0"
-edition = "2024"
-description = "Primitives for building robot applications in Rust"
-repository = "https://github.com/zero-robotic/teak"
-readme = "README.md"
-license = "Apache-2.0"
-
-[dependencies]
-bytes = "1"
-prost.workspace = true
-
 [workspace]
 members = ["crates/*", "apps/robot"]
 resolver = "3"
@@ -22,4 +9,5 @@ license = "Apache-2.0"
 
 [workspace.dependencies]
 prost = "0.14"
+teak = { path = "crates/teak" }
 teak-messages = { path = "crates/teak-messages" }

@@ -6,7 +6,7 @@ license.workspace = true
 
 [dependencies]
 teak-messages.workspace = true
-teak = { path = "../.." }
+teak.workspace = true
 teak-localization = { path = "../../crates/teak-localization" }
 teak-mapping = { path = "../../crates/teak-mapping" }
 teak-planning = { path = "../../crates/teak-planning" }

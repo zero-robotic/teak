@@ -1,6 +1,6 @@
 # teak
 
-Teak is a Rust workspace for robot middleware, navigation algorithms, and a simulated robot application. The root crate is the middleware SDK. It provides `TopicName`
+Teak is a Rust workspace for robot middleware, navigation algorithms, and a simulated robot application. The middleware SDK lives in `crates/teak`. It provides `TopicName`
 for absolute topic names and `Codec<T>` for encoding and decoding messages.
 The built-in `ProtobufCodec` supports types implementing `prost::Message + Default`.
 
