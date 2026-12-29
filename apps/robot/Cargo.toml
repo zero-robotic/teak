@@ -1,0 +1,13 @@
+[package]
+name = "teak-robot"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+teak-messages.workspace = true
+teak = { path = "../.." }
+teak-localization = { path = "../../crates/teak-localization" }
+teak-mapping = { path = "../../crates/teak-mapping" }
+teak-planning = { path = "../../crates/teak-planning" }
+teak-control = { path = "../../crates/teak-control" }
