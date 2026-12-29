@@ -1,0 +1,8 @@
+[package]
+name = "teak"
+version = "0.1.0"
+edition = "2024"
+description = "Primitives for building robot applications in Rust"
+repository = "https://github.com/zero-robotic/teak"
+readme = "README.md"
+license = "Apache-2.0"
