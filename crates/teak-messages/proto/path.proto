@@ -1,0 +1,13 @@
+syntax = "proto3";
+
+package teak.messages;
+
+import "cell.proto";
+
+message Path {
+  uint64 map_version = 1;
+  uint64 stamp_ms = 2;
+  uint64 valid_until_ms = 3;
+  // Ordered cell centres in the odom frame, excluding the start cell.
+  repeated Cell cells = 4;
+}

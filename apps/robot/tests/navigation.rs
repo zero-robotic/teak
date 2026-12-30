@@ -4,7 +4,7 @@ use std::{
 };
 use teak_control::Tracker;
 use teak_localization::Odometry;
-use teak_messages::{Cell, Grid, Pose, RangeHit, Velocity, WheelDelta};
+use teak_messages::{Cell, Pose, RangeHit, Velocity, WheelDelta};
 
 #[test]
 fn wheel_intervals_must_be_contiguous() {
@@ -37,7 +37,7 @@ fn planning_uses_time_matched_hits_and_tracking_requires_current_inputs() {
         y: 0.5,
         yaw: FRAC_PI_2,
     };
-    let mut grid = Grid::new(3, 2).unwrap();
+    let mut grid = teak_mapping::new_grid(3, 2).unwrap();
     let hit = RangeHit {
         stamp_ms: 9,
         forward_m: 0.0,
@@ -55,11 +55,15 @@ fn planning_uses_time_matched_hits_and_tracking_requires_current_inputs() {
     let goal = Cell { x: 2, y: 0 };
     let path = teak_planning::plan(&grid, &pose, goal, 500).unwrap();
     assert_eq!(path.cells.len(), 4);
-    assert!(path.cells.iter().all(|&cell| grid.is_free(cell)));
+    assert!(
+        path.cells
+            .iter()
+            .all(|&cell| teak_grid::is_free(&grid, cell))
+    );
     let mut tracker = Tracker::new(path);
-    assert!(tracker.step(&pose, grid.version(), 10, 0.1).linear_mps > 0.0);
+    assert!(tracker.step(&pose, grid.version, 10, 0.1).linear_mps > 0.0);
     assert_eq!(
-        tracker.step(&pose, grid.version(), 300, 0.1),
+        tracker.step(&pose, grid.version, 300, 0.1),
         Velocity::default()
     );
     assert_eq!(
@@ -68,15 +72,15 @@ fn planning_uses_time_matched_hits_and_tracking_requires_current_inputs() {
                 stamp_ms: 511,
                 ..pose
             },
-            grid.version(),
+            grid.version,
             511,
             0.1
         ),
         Velocity::default()
     );
-    grid.mark_occupied(Cell { x: 0, y: 1 });
+    teak_mapping::mark_occupied(&mut grid, Cell { x: 0, y: 1 });
     assert_eq!(
-        tracker.step(&pose, grid.version(), 10, 0.1),
+        tracker.step(&pose, grid.version, 10, 0.1),
         Velocity::default()
     );
     assert!(teak_planning::plan(&grid, &pose, goal, 500).is_none());

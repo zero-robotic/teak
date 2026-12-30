@@ -3,8 +3,8 @@ use std::collections::{HashMap, VecDeque};
 use teak_messages::{Cell, Grid, Path, Pose};
 
 pub fn plan(grid: &Grid, pose: &Pose, goal: Cell, lifetime_ms: u64) -> Option<Path> {
-    let start = grid.cell_at(pose.x, pose.y)?;
-    if !grid.is_free(start) || !grid.is_free(goal) {
+    let start = teak_grid::cell_at(grid, pose.x, pose.y)?;
+    if !teak_grid::is_free(grid, start) || !teak_grid::is_free(grid, goal) {
         return None;
     }
     let mut parents = HashMap::from([(start, start)]);
@@ -21,7 +21,7 @@ pub fn plan(grid: &Grid, pose: &Pose, goal: Cell, lifetime_ms: u64) -> Option<Pa
             return Some(Path {
                 cells,
                 stamp_ms: pose.stamp_ms,
-                map_version: grid.version(),
+                map_version: grid.version,
                 valid_until_ms: pose.stamp_ms.checked_add(lifetime_ms)?,
             });
         }
@@ -31,7 +31,7 @@ pub fn plan(grid: &Grid, pose: &Pose, goal: Cell, lifetime_ms: u64) -> Option<Pa
                 continue;
             };
             let next = Cell { x, y };
-            if grid.is_free(next)
+            if teak_grid::is_free(grid, next)
                 && let std::collections::hash_map::Entry::Vacant(entry) = parents.entry(next)
             {
                 entry.insert(cell);

@@ -5,4 +5,8 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+teak-grid.workspace = true
 teak-messages.workspace = true
+
+[dev-dependencies]
+prost.workspace = true

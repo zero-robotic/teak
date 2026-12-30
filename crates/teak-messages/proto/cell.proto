@@ -1,0 +1,8 @@
+syntax = "proto3";
+
+package teak.messages;
+
+message Cell {
+  uint64 x = 1;
+  uint64 y = 2;
+}

@@ -1,0 +1,12 @@
+syntax = "proto3";
+
+package teak.messages;
+
+// One-metre cells with origin at (0, 0).
+message Grid {
+  uint64 width = 1;
+  uint64 height = 2;
+  // One flag per cell in row-major order. False means traversable.
+  repeated bool occupied = 3;
+  uint64 version = 4;
+}

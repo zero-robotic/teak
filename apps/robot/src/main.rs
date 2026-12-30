@@ -8,7 +8,7 @@ use std::{
 use teak::{Overflow, ProtobufCodec, Runtime, Subscriber, Topic, transport};
 use teak_control::Tracker;
 use teak_localization::Odometry;
-use teak_messages::{Cell, Grid, Path, Pose, RangeHit, Velocity, WheelDelta};
+use teak_messages::{Cell, Path, Pose, RangeHit, Velocity, WheelDelta};
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 const TRACK_M: f64 = 0.4;
@@ -41,7 +41,7 @@ fn simulate() -> Result<()> {
     let (paths, path_rx) = endpoint::<Path>(&runtime, "/planning/path")?;
     let (commands, drive_rx) = endpoint(&runtime, "/control/velocity")?;
     let mut odom = Odometry::new(initial_pose(), TRACK_M).ok_or("invalid drive geometry")?;
-    let mut grid = Grid::new(5, 3).ok_or("invalid map size")?;
+    let mut grid = teak_mapping::new_grid(5, 3).ok_or("invalid map size")?;
     let mut velocity = Velocity::default();
     let mut tracker = None;
     let goal = Cell { x: 4, y: 0 };
@@ -80,14 +80,12 @@ fn simulate() -> Result<()> {
         let pose = control_pose.try_recv().ok_or("missing control pose")?;
         commands
             .publisher()
-            .publish(tracker.step(&pose, grid.version(), stamp_ms, DT_S));
+            .publish(tracker.step(&pose, grid.version, stamp_ms, DT_S));
         velocity = *drive_rx.try_recv().ok_or("missing drive command")?;
         if tracker.finished() {
             println!(
                 "goal reached at ({:.2}, {:.2}) after {tick} ticks, map version {}",
-                pose.x,
-                pose.y,
-                grid.version()
+                pose.x, pose.y, grid.version
             );
             return Ok(());
         }

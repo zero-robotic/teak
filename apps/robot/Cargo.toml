@@ -11,3 +11,6 @@ teak-localization = { path = "../../crates/teak-localization" }
 teak-mapping = { path = "../../crates/teak-mapping" }
 teak-planning = { path = "../../crates/teak-planning" }
 teak-control = { path = "../../crates/teak-control" }
+
+[dev-dependencies]
+teak-grid.workspace = true

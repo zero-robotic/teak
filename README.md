@@ -21,12 +21,17 @@ For example, `/robot_1/pose` is valid, while `/robot//pose` and `/1robot` are re
 
 ## Workspace
 
+Building `teak-messages` requires `protoc` on PATH or a `PROTOC` environment
+variable pointing to the compiler. Keep one message per file in [proto/](crates/teak-messages/proto).
+Cargo generates a matching Rust file for each schema in `OUT_DIR`.
+
 | Package | Responsibility |
 | --- | --- |
 | `teak` | Typed topic registry, local publish/subscribe, codecs and stream framing |
 | `teak-messages` | Shared contracts, including planar poses, wheel travel, grid snapshots and waypoint paths |
 | `teak-localization` | Integrate contiguous differential-drive wheel intervals into odometry |
-| `teak-mapping` | Transform time-matched range hits into occupied grid cells |
+| `teak-grid` | Convert coordinates and query grid occupancy |
+| `teak-mapping` | Create grids and mark occupied cells from time-matched range hits |
 | `teak-planning` | Find a shortest four-connected grid path around marked cells |
 | `teak-control` | Track cell centres with bounded linear and angular velocity |
 | `teak-robot` | Connect the libraries to simulated devices and run the process examples |

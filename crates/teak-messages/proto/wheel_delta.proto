@@ -1,0 +1,11 @@
+syntax = "proto3";
+
+package teak.messages;
+
+// Wheel travel in metres from start_ms to stamp_ms on the robot clock.
+message WheelDelta {
+  uint64 stamp_ms = 1;
+  double left_m = 2;
+  double right_m = 3;
+  uint64 start_ms = 4;
+}

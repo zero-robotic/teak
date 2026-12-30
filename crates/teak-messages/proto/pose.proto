@@ -1,0 +1,11 @@
+syntax = "proto3";
+
+package teak.messages;
+
+// Position in the odom frame in metres, with yaw in radians.
+message Pose {
+  uint64 stamp_ms = 1;
+  double x = 2;
+  double y = 3;
+  double yaw = 4;
+}

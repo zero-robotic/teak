@@ -1,0 +1,10 @@
+syntax = "proto3";
+
+package teak.messages;
+
+// A hit in the robot frame (x forward, y left).
+message RangeHit {
+  uint64 stamp_ms = 1;
+  double forward_m = 2;
+  double left_m = 3;
+}

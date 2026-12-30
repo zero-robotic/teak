@@ -1,0 +1,8 @@
+syntax = "proto3";
+
+package teak.messages;
+
+message Velocity {
+  double linear_mps = 1;
+  double angular_radps = 2;
+}
