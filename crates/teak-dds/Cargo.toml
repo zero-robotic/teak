@@ -6,7 +6,6 @@ license.workspace = true
 
 [dependencies]
 teak.workspace = true
-prost.workspace = true
 dust_dds = "0.12"
 thiserror = "1"
 

@@ -64,9 +64,27 @@ radians. Each stream uses one agreed message type and codec. A four-byte
 big-endian length precedes each payload, capped at 16 MiB. Clean EOF ends the
 stream. Truncated frames and malformed payloads report errors.
 
-## Local delivery
+## Nodes and local delivery
 
-`Runtime::topic::<T>` binds an absolute topic name to a Rust type. Each
+`Node::new` joins the process-wide default `Context`. The first node initializes
+local delivery automatically. Call `teak::init()?` for eager local initialization.
+
+```rust
+let clock = teak::Node::new("clock")?;
+let monitor = teak::Node::new("monitor")?;
+let publisher = clock.create_publisher::<u64>("/tick")?;
+let subscriber = monitor.create_subscriber::<u64>("/tick")?;
+publisher.publish(42);
+assert_eq!(subscriber.try_recv().as_deref(), Some(&42));
+```
+
+Node endpoints use named Protobuf types. Local delivery shares the typed value.
+`create_subscriber` keeps the latest sample. Use `create_subscriber_with_options`
+to set capacity and overflow policy. `teak::shutdown()` releases the process default.
+Existing nodes keep their context until dropped. For an isolated registry with
+arbitrary local Rust types, use `Context::new()` and `Context::topic::<T>`.
+
+Each context binds an absolute topic name to a Rust type. Each
 subscriber gets an independent bounded queue with an explicit overflow policy.
 `DropOldest` keeps fresh data and `DropNewest` preserves queued samples.
 Publishers share one `Arc<T>` across local receivers, report delivery and drop
@@ -75,28 +93,29 @@ counts, and allow receivers to poll via `try_recv`. The process example uses
 
 ## DDS transport
 
-`Runtime::new()` uses local queues. Build the robot with `cargo run -p teak-robot --features dds -- simulate`
+Configure DDS before creating the first node or calling `teak::init()`. Build the robot with `cargo run -p teak-robot --features dds -- simulate`
 to also publish and receive over DDS. The default robot build has no DDS dependency.
 
 ```rust
-use teak::Runtime;
+use teak::Node;
 use teak_dds::{DdsConfig, DdsTransport};
 use teak_messages::Pose;
 
 let config = DdsConfig { domain_id: 7, ..Default::default() };
-let runtime = Runtime::builder().transport(DdsTransport::new(config)?).build();
-let poses = runtime.topic::<Pose>("/localization/pose".parse()?)?;
+teak::init_with_transport(DdsTransport::new(config)?)?;
+let node = Node::new("localization")?;
+let poses = node.create_publisher::<Pose>("/localization/pose")?;
 ```
 
-Each runtime owns one participant. Peers must agree on the domain, absolute
+Nodes in the same DDS context share one participant. Peers must agree on the domain, absolute
 topic name and Protobuf full name (the DDS type name). The DDS sample contains
 one CDR sequence of octets holding a Protobuf payload. Defaults are domain 0,
 reliable delivery, volatile durability and KeepLast(16). Allow time for discovery
 before sending one-shot messages. Local delivery counts describe subscriber
 queues. Check `Delivery::transport_error` for synchronous write failures.
 
-To add a backend, implement `teak::Transport<T>` in a separate crate. Its
-`open` method returns the outgoing writer and receives a callback for incoming
+To add a node backend, implement `teak::FrameTransport` in a separate crate. Its
+`open_frame` method returns the outgoing writer and receives a callback for incoming
 samples. Filter self-originated samples because Teak already delivers locally.
 
 Run the two-process loopback test on a host with UDP multicast enabled:

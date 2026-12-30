@@ -3,14 +3,13 @@ use dust_dds::{
     infrastructure::instance::InstanceHandle,
     subscription::{data_reader::DataReader, data_reader_listener::DataReaderListener},
 };
-use prost::Message;
 
-pub(crate) struct Listener<T> {
+pub(crate) struct Listener {
     pub participant: InstanceHandle,
-    pub receive: Box<dyn Fn(T) + Send + Sync>,
+    pub receive: Box<dyn Fn(Vec<u8>) + Send + Sync>,
 }
 
-impl<T: Message + Default + 'static> DataReaderListener<'_> for Listener<T> {
+impl DataReaderListener<'_> for Listener {
     type Foo = Frame;
 
     fn on_data_available(&mut self, reader: DataReader<Frame>) {
@@ -23,10 +22,8 @@ impl<T: Message + Default + 'static> DataReaderListener<'_> for Listener<T> {
             {
                 continue;
             }
-            if let Ok(frame) = sample.data()
-                && let Ok(message) = T::decode(frame.payload.as_slice())
-            {
-                (self.receive)(message);
+            if let Ok(frame) = sample.data() {
+                (self.receive)(frame.payload);
             }
         }
     }

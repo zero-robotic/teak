@@ -6,8 +6,8 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-/// A typed topic registry. A name has one message type for this runtime's lifetime.
-pub struct Runtime<B = Local> {
+/// A typed topic registry. A name has one message type for this context's lifetime.
+pub struct Context<B = Local> {
     backend: B,
     topics: Mutex<HashMap<TopicName, Box<dyn Any + Send + Sync>>>,
 }
@@ -23,40 +23,40 @@ impl fmt::Display for TopicTypeMismatch {
 
 impl std::error::Error for TopicTypeMismatch {}
 
-pub struct RuntimeBuilder<B>(B);
+pub struct ContextBuilder<B>(B);
 
-impl RuntimeBuilder<Local> {
-    pub fn transport<B>(self, backend: B) -> RuntimeBuilder<B> {
-        RuntimeBuilder(backend)
+impl ContextBuilder<Local> {
+    pub fn transport<B>(self, backend: B) -> ContextBuilder<B> {
+        ContextBuilder(backend)
     }
 }
 
-impl<B> RuntimeBuilder<B> {
-    pub fn build(self) -> Runtime<B> {
-        Runtime {
+impl<B> ContextBuilder<B> {
+    pub fn build(self) -> Context<B> {
+        Context {
             backend: self.0,
             topics: Mutex::default(),
         }
     }
 }
 
-impl Default for Runtime {
+impl Default for Context {
     fn default() -> Self {
         Self::new()
     }
 }
 
-impl Runtime {
+impl Context {
     pub fn new() -> Self {
         Self::builder().build()
     }
 
-    pub fn builder() -> RuntimeBuilder<Local> {
-        RuntimeBuilder(Local)
+    pub fn builder() -> ContextBuilder<Local> {
+        ContextBuilder(Local)
     }
 }
 
-impl<B> Runtime<B> {
+impl<B> Context<B> {
     pub fn topic<T: Send + Sync + 'static>(
         &self,
         name: TopicName,

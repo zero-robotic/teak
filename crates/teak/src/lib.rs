@@ -10,15 +10,18 @@
 
 mod backend;
 mod codec;
+mod context;
+mod node;
 mod protobuf_codec;
 mod pubsub;
-mod runtime;
 mod topic;
 pub mod transport;
 
-pub use backend::{Local, Transport, TransportWriter};
+pub use backend::{FrameTransport, FrameWriter, Local, Transport, TransportWriter};
 pub use codec::Codec;
+pub use context::{Context as Runtime, ContextBuilder as RuntimeBuilder};
+pub use context::{Context, ContextBuilder, TopicTypeMismatch};
+pub use node::{Node, NodeError, init, init_with_transport, shutdown};
 pub use protobuf_codec::ProtobufCodec;
 pub use pubsub::{Delivery, Overflow, Publisher, Subscriber, Topic};
-pub use runtime::{Runtime, RuntimeBuilder, TopicTypeMismatch};
 pub use topic::{TopicName, TopicNameError};

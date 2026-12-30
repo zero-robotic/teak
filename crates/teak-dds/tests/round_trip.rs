@@ -5,7 +5,7 @@ use std::{
     thread,
     time::{Duration, Instant},
 };
-use teak::{Overflow, Runtime, Subscriber};
+use teak::{Node, Overflow, Subscriber};
 use teak_dds::{DdsConfig, DdsTransport};
 use teak_messages::WheelDelta;
 
@@ -42,26 +42,24 @@ fn round_trip() {
         ..Default::default()
     })
     .unwrap();
-    let rt = Runtime::builder().transport(backend).build();
-    let ping = rt
-        .topic::<WheelDelta>("/test/ping".parse().unwrap())
-        .unwrap();
-    let pong = rt
-        .topic::<WheelDelta>("/test/pong".parse().unwrap())
-        .unwrap();
-    let subscribe =
-        |topic: &teak::Topic<WheelDelta>| topic.subscribe(NonZeroUsize::MIN, Overflow::DropOldest);
+    teak::init_with_transport(backend).unwrap();
+    let sender = Node::new("sender").unwrap();
+    let receiver = Node::new("receiver").unwrap();
     if peer.is_some() {
-        let rx = subscribe(&ping);
-        let tx = pong.publisher();
+        let rx = receiver
+            .create_subscriber::<WheelDelta>("/test/ping")
+            .unwrap();
+        let tx = sender.create_publisher::<WheelDelta>("/test/pong").unwrap();
         loop {
             let request = receive(&rx, Duration::from_secs(15)).expect("request timeout");
             assert_eq!(tx.publish(request).transport_error, None);
         }
     }
 
-    let rx = subscribe(&pong);
-    let tx = ping.publisher();
+    let rx = receiver
+        .create_subscriber::<WheelDelta>("/test/pong")
+        .unwrap();
+    let tx = sender.create_publisher::<WheelDelta>("/test/ping").unwrap();
     let _peer = Peer(
         Command::new(env::current_exe().unwrap())
             .args(["--ignored", "--exact", "round_trip"])
@@ -69,7 +67,13 @@ fn round_trip() {
             .spawn()
             .unwrap(),
     );
-    let local = ping.subscribe(NonZeroUsize::new(4).unwrap(), Overflow::DropOldest);
+    let local = receiver
+        .create_subscriber_with_options::<WheelDelta>(
+            "/test/ping",
+            NonZeroUsize::new(4).unwrap(),
+            Overflow::DropOldest,
+        )
+        .unwrap();
     let mut request = WheelDelta {
         stamp_ms: 1000,
         start_ms: 900,

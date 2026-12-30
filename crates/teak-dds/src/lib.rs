@@ -13,10 +13,9 @@ use dust_dds::{
     topic_definition::type_support::DdsType,
 };
 use participant::Participant;
-use prost::Name;
 pub use qos::{DdsConfig, Reliability};
 use std::sync::Arc;
-use teak::{TopicName, TopicTypeMismatch, Transport, TransportWriter};
+use teak::{FrameTransport, FrameWriter, TopicName, TopicTypeMismatch};
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
@@ -56,18 +55,19 @@ impl DdsTransport {
     }
 }
 
-impl<T: Name + Default + 'static> Transport<T> for DdsTransport {
+impl FrameTransport for DdsTransport {
     type Error = Error;
 
-    fn open(
+    fn open_frame(
         &self,
         name: &TopicName,
-        receive: Box<dyn Fn(T) + Send + Sync>,
-    ) -> Result<Option<TransportWriter<T>>, Error> {
+        message_type: &str,
+        receive: Box<dyn Fn(Vec<u8>) + Send + Sync>,
+    ) -> Result<Option<FrameWriter>, Error> {
         let participant = self.participant.clone();
         let topic = participant.domain.create_topic::<Frame>(
             name.as_str(),
-            &T::full_name(),
+            message_type,
             QosKind::Default,
             None,
             NO_STATUS,

@@ -427,7 +427,6 @@ name = "teak-dds"
 version = "0.1.0"
 dependencies = [
  "dust_dds",
- "prost",
  "teak",
  "teak-messages",
  "thiserror",

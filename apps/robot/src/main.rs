@@ -2,13 +2,11 @@
 use std::{
     error::Error,
     io::{self, Write},
-    num::NonZeroUsize,
-    sync::Arc,
 };
-use teak::{Overflow, ProtobufCodec, Runtime, Subscriber, Topic, transport};
+use teak::{Node, ProtobufCodec, Publisher, transport};
 use teak_control::Tracker;
 use teak_localization::Odometry;
-use teak_messages::{Cell, Path, Pose, RangeHit, Velocity, WheelDelta};
+use teak_messages::{Cell, Grid, Path, Pose, RangeHit, Velocity, WheelDelta};
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 const TRACK_M: f64 = 0.4;
@@ -23,17 +21,8 @@ fn initial_pose() -> Pose {
     }
 }
 
-fn endpoint<T: Send + Sync + 'static>(
-    runtime: &Runtime<impl teak::Transport<T>>,
-    name: &str,
-) -> Result<(Arc<Topic<T>>, Subscriber<T>)> {
-    let topic = runtime.topic(name.parse()?)?;
-    let sub = topic.subscribe(NonZeroUsize::MIN, Overflow::DropOldest);
-    Ok((topic, sub))
-}
-
-fn publish<T>(topic: &Arc<Topic<T>>, message: T) -> Result<()> {
-    if let Some(error) = topic.publisher().publish(message).transport_error {
+fn publish<T>(publisher: &Publisher<T>, message: T) -> Result<()> {
+    if let Some(error) = publisher.publish(message).transport_error {
         return Err(error.into());
     }
     Ok(())
@@ -41,17 +30,25 @@ fn publish<T>(topic: &Arc<Topic<T>>, message: T) -> Result<()> {
 
 fn simulate() -> Result<()> {
     #[cfg(feature = "dds")]
-    let runtime = Runtime::builder()
-        .transport(teak_dds::DdsTransport::new(Default::default())?)
-        .build();
-    #[cfg(not(feature = "dds"))]
-    let runtime = Runtime::new();
-    let (wheels, wheel_rx) = endpoint(&runtime, "/drive/wheels")?;
-    let (poses, mapping_pose) = endpoint(&runtime, "/localization/pose")?;
-    let control_pose = poses.subscribe(NonZeroUsize::MIN, Overflow::DropOldest);
-    let (maps, map_rx) = endpoint(&runtime, "/mapping/grid")?;
-    let (paths, path_rx) = endpoint::<Path>(&runtime, "/planning/path")?;
-    let (commands, drive_rx) = endpoint(&runtime, "/control/velocity")?;
+    teak::init_with_transport(teak_dds::DdsTransport::new(Default::default())?)?;
+    let drive = Node::new("drive")?;
+    let localization = Node::new("localization")?;
+    let mapping = Node::new("mapping")?;
+    let planning = Node::new("planning")?;
+    let control = Node::new("control")?;
+
+    let wheels = drive.create_publisher::<WheelDelta>("/drive/wheels")?;
+    let wheel_rx = localization.create_subscriber::<WheelDelta>("/drive/wheels")?;
+    let poses = localization.create_publisher::<Pose>("/localization/pose")?;
+    let mapping_pose = mapping.create_subscriber::<Pose>("/localization/pose")?;
+    let control_pose = control.create_subscriber::<Pose>("/localization/pose")?;
+    let maps = mapping.create_publisher::<Grid>("/mapping/grid")?;
+    let map_rx = planning.create_subscriber::<Grid>("/mapping/grid")?;
+    let paths = planning.create_publisher::<Path>("/planning/path")?;
+    let path_rx = control.create_subscriber::<Path>("/planning/path")?;
+    let commands = control.create_publisher::<Velocity>("/control/velocity")?;
+    let drive_rx = drive.create_subscriber::<Velocity>("/control/velocity")?;
+
     let mut odom = Odometry::new(initial_pose(), TRACK_M).ok_or("invalid drive geometry")?;
     let mut grid = teak_mapping::new_grid(5, 3).ok_or("invalid map size")?;
     let mut velocity = Velocity::default();
@@ -137,7 +134,11 @@ fn read_odometry() -> Result<()> {
 
 fn main() -> Result<()> {
     match std::env::args().nth(1).as_deref() {
-        None | Some("simulate") => simulate(),
+        None | Some("simulate") => {
+            let result = simulate();
+            teak::shutdown();
+            result
+        }
         Some("write-wheels") => write_wheels(),
         Some("read-odometry") => read_odometry(),
         _ => Err("usage: teak-robot [simulate|write-wheels|read-odometry]".into()),
