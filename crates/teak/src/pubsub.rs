@@ -1,3 +1,4 @@
+use crate::{TopicName, Transport, TransportWriter};
 use std::{
     collections::VecDeque,
     num::NonZeroUsize,
@@ -25,14 +26,39 @@ impl<T> Subscriber<T> {
 }
 
 pub struct Topic<T> {
+    queues: Arc<Queues<T>>,
+    writer: Option<TransportWriter<T>>,
+}
+
+struct Queues<T> {
     subscribers: Mutex<Vec<Weak<Queue<T>>>>,
 }
 
 impl<T> Default for Topic<T> {
     fn default() -> Self {
         Self {
-            subscribers: Mutex::default(),
+            queues: Arc::new(Queues {
+                subscribers: Mutex::default(),
+            }),
+            writer: None,
         }
+    }
+}
+
+impl<T: Send + Sync + 'static> Topic<T> {
+    pub(crate) fn connect<B: Transport<T>>(
+        backend: &B,
+        name: &TopicName,
+    ) -> Result<Self, B::Error> {
+        let mut topic = Self::default();
+        let queues = topic.queues.clone();
+        topic.writer = backend.open(
+            name,
+            Box::new(move |message| {
+                queues.deliver(message);
+            }),
+        )?;
+        Ok(topic)
     }
 }
 
@@ -47,7 +73,7 @@ impl<T> Topic<T> {
             capacity,
             overflow,
         });
-        let mut subscribers = self.subscribers.lock().unwrap();
+        let mut subscribers = self.queues.subscribers.lock().unwrap();
         subscribers.retain(|entry| entry.strong_count() > 0);
         subscribers.push(Arc::downgrade(&queue));
         Subscriber(queue)
@@ -60,17 +86,31 @@ pub struct Delivery {
     pub delivered: usize,
     /// Number of samples discarded across queues, including displaced older samples.
     pub dropped: usize,
+    /// Synchronous backend failure. Counts above cover local queues only.
+    pub transport_error: Option<String>,
 }
 
 pub struct Publisher<T>(Arc<Topic<T>>);
 
 impl<T> Publisher<T> {
     pub fn publish(&self, message: T) -> Delivery {
+        let error = self
+            .0
+            .writer
+            .as_ref()
+            .and_then(|write| write(&message).err());
+        let mut report = self.0.queues.deliver(message);
+        report.transport_error = error;
+        report
+    }
+}
+
+impl<T> Queues<T> {
+    fn deliver(&self, message: T) -> Delivery {
         let message = Arc::new(message);
         let mut report = Delivery::default();
         // Release the registry lock before touching queues or dropping user data.
         let queues: Vec<_> = self
-            .0
             .subscribers
             .lock()
             .unwrap()

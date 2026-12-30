@@ -15,6 +15,7 @@ fn main() -> io::Result<()> {
 
     // Group output by source file while keeping the shared Protobuf package.
     let mut config = Config::new();
+    config.enable_type_names();
     let descriptors = config.load_fds(&schemas, &["proto"])?;
     let requests = descriptors
         .file

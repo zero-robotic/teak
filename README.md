@@ -28,6 +28,7 @@ Cargo generates a matching Rust file for each schema in `OUT_DIR`.
 | Package | Responsibility |
 | --- | --- |
 | `teak` | Typed topic registry, local publish/subscribe, codecs and stream framing |
+| `teak-dds` | Optional Dust DDS backend for named Protobuf messages |
 | `teak-messages` | Shared contracts, including planar poses, wheel travel, grid snapshots and waypoint paths |
 | `teak-localization` | Integrate contiguous differential-drive wheel intervals into odometry |
 | `teak-grid` | Convert coordinates and query grid occupancy |
@@ -71,6 +72,38 @@ subscriber gets an independent bounded queue with an explicit overflow policy.
 Publishers share one `Arc<T>` across local receivers, report delivery and drop
 counts, and allow receivers to poll via `try_recv`. The process example uses
 `ProtobufCodec` at the stream boundary.
+
+## DDS transport
+
+`Runtime::new()` uses local queues. Build the robot with `cargo run -p teak-robot --features dds -- simulate`
+to also publish and receive over DDS. The default robot build has no DDS dependency.
+
+```rust
+use teak::Runtime;
+use teak_dds::{DdsConfig, DdsTransport};
+use teak_messages::Pose;
+
+let config = DdsConfig { domain_id: 7, ..Default::default() };
+let runtime = Runtime::builder().transport(DdsTransport::new(config)?).build();
+let poses = runtime.topic::<Pose>("/localization/pose".parse()?)?;
+```
+
+Each runtime owns one participant. Peers must agree on the domain, absolute
+topic name and Protobuf full name (the DDS type name). The DDS sample contains
+one CDR sequence of octets holding a Protobuf payload. Defaults are domain 0,
+reliable delivery, volatile durability and KeepLast(16). Allow time for discovery
+before sending one-shot messages. Local delivery counts describe subscriber
+queues. Check `Delivery::transport_error` for synchronous write failures.
+
+To add a backend, implement `teak::Transport<T>` in a separate crate. Its
+`open` method returns the outgoing writer and receives a callback for incoming
+samples. Filter self-originated samples because Teak already delivers locally.
+
+Run the two-process loopback test on a host with UDP multicast enabled:
+
+```sh
+cargo test --release -p teak-dds --test round_trip -- --ignored --nocapture
+```
 
 ## License
 

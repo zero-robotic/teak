@@ -24,7 +24,7 @@ fn initial_pose() -> Pose {
 }
 
 fn endpoint<T: Send + Sync + 'static>(
-    runtime: &Runtime,
+    runtime: &Runtime<impl teak::Transport<T>>,
     name: &str,
 ) -> Result<(Arc<Topic<T>>, Subscriber<T>)> {
     let topic = runtime.topic(name.parse()?)?;
@@ -32,8 +32,20 @@ fn endpoint<T: Send + Sync + 'static>(
     Ok((topic, sub))
 }
 
+fn publish<T>(topic: &Arc<Topic<T>>, message: T) -> Result<()> {
+    if let Some(error) = topic.publisher().publish(message).transport_error {
+        return Err(error.into());
+    }
+    Ok(())
+}
+
 fn simulate() -> Result<()> {
-    let runtime = Runtime::default();
+    #[cfg(feature = "dds")]
+    let runtime = Runtime::builder()
+        .transport(teak_dds::DdsTransport::new(Default::default())?)
+        .build();
+    #[cfg(not(feature = "dds"))]
+    let runtime = Runtime::new();
     let (wheels, wheel_rx) = endpoint(&runtime, "/drive/wheels")?;
     let (poses, mapping_pose) = endpoint(&runtime, "/localization/pose")?;
     let control_pose = poses.subscribe(NonZeroUsize::MIN, Overflow::DropOldest);
@@ -48,15 +60,18 @@ fn simulate() -> Result<()> {
     for tick in 1..=600 {
         let stamp_ms = tick * TICK_MS;
         let half_difference = velocity.angular_radps * TRACK_M / 2.0;
-        wheels.publisher().publish(WheelDelta {
-            start_ms: stamp_ms - TICK_MS,
-            stamp_ms,
-            left_m: DT_S * (velocity.linear_mps - half_difference),
-            right_m: DT_S * (velocity.linear_mps + half_difference),
-        });
+        publish(
+            &wheels,
+            WheelDelta {
+                start_ms: stamp_ms - TICK_MS,
+                stamp_ms,
+                left_m: DT_S * (velocity.linear_mps - half_difference),
+                right_m: DT_S * (velocity.linear_mps + half_difference),
+            },
+        )?;
         let sample = wheel_rx.try_recv().ok_or("missing wheel sample")?;
         let pose = odom.update(&sample).ok_or("invalid wheel sample")?;
-        poses.publisher().publish(pose);
+        publish(&poses, pose)?;
         let pose = mapping_pose.try_recv().ok_or("missing mapping pose")?;
         // The simulated forward sensor sees one obstacle two metres away at startup.
         if tick == 1 {
@@ -66,21 +81,19 @@ fn simulate() -> Result<()> {
                 left_m: 0.0,
             };
             teak_mapping::insert_hit(&mut grid, &pose, &hit);
-            maps.publisher().publish(grid.clone());
+            publish(&maps, grid.clone())?;
         }
         if let Some(snapshot) = map_rx.try_recv() {
             let path =
                 teak_planning::plan(&snapshot, &pose, goal, 60_000).ok_or("goal unreachable")?;
-            paths.publisher().publish(path);
+            publish(&paths, path)?;
         }
         if let Some(path) = path_rx.try_recv() {
             tracker = Some(Tracker::new((*path).clone()));
         }
         let tracker = tracker.as_mut().ok_or("missing path")?;
         let pose = control_pose.try_recv().ok_or("missing control pose")?;
-        commands
-            .publisher()
-            .publish(tracker.step(&pose, grid.version, stamp_ms, DT_S));
+        publish(&commands, tracker.step(&pose, grid.version, stamp_ms, DT_S))?;
         velocity = *drive_rx.try_recv().ok_or("missing drive command")?;
         if tracker.finished() {
             println!(

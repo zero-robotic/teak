@@ -4,7 +4,11 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 
+[features]
+dds = ["dep:teak-dds"]
+
 [dependencies]
+teak-dds = { path = "../../crates/teak-dds", optional = true }
 teak-messages.workspace = true
 teak.workspace = true
 teak-localization = { path = "../../crates/teak-localization" }
