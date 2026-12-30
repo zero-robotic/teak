@@ -1,4 +1,4 @@
-use teak::Node;
+use teak_middleware::Node;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let clock = Node::new("clock")?;

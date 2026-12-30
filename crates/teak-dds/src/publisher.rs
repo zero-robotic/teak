@@ -1,7 +1,7 @@
 use crate::{Frame, participant::Participant};
 use dust_dds::publication::data_writer::DataWriter;
 use std::sync::Arc;
-use teak::FrameWriter;
+use teak_middleware::FrameWriter;
 
 pub(crate) fn outbound(participant: Arc<Participant>, writer: DataWriter<Frame>) -> FrameWriter {
     Box::new(move |payload| {

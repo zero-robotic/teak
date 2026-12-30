@@ -5,9 +5,9 @@ use std::{
     thread,
     time::{Duration, Instant},
 };
-use teak::{Node, Overflow, Subscriber};
 use teak_dds::{DdsConfig, DdsTransport};
 use teak_messages::WheelDelta;
+use teak_middleware::{Node, Overflow, Subscriber};
 
 fn receive(rx: &Subscriber<WheelDelta>, timeout: Duration) -> Option<WheelDelta> {
     let deadline = Instant::now() + timeout;
@@ -42,7 +42,7 @@ fn round_trip() {
         ..Default::default()
     })
     .unwrap();
-    teak::init_with_transport(backend).unwrap();
+    teak_middleware::init_with_transport(backend).unwrap();
     let sender = Node::new("sender").unwrap();
     let receiver = Node::new("receiver").unwrap();
     if peer.is_some() {

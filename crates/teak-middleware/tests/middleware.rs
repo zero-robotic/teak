@@ -3,12 +3,14 @@ use std::{
     num::NonZeroUsize,
     sync::Arc,
 };
-use teak::{Overflow, ProtobufCodec, Runtime, transport};
+use teak_middleware::{Overflow, ProtobufCodec, Runtime, transport};
 
 #[test]
 fn endpoints_share_type_and_payload_but_have_independent_queues() {
     let rt = Runtime::default();
-    let name = "/robot/state".parse::<teak::TopicName>().unwrap();
+    let name = "/robot/state"
+        .parse::<teak_middleware::TopicName>()
+        .unwrap();
     let topic = rt.topic::<i32>(name.clone()).unwrap();
     assert!(rt.topic::<u32>(name.clone()).is_err());
     let publisher = rt.topic::<i32>(name).unwrap().publisher();

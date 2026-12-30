@@ -408,14 +408,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "teak"
-version = "0.1.0"
-dependencies = [
- "bytes",
- "prost",
-]
-
-[[package]]
 name = "teak-control"
 version = "0.1.0"
 dependencies = [
@@ -427,8 +419,8 @@ name = "teak-dds"
 version = "0.1.0"
 dependencies = [
  "dust_dds",
- "teak",
  "teak-messages",
+ "teak-middleware",
  "thiserror",
 ]
 
@@ -464,6 +456,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "teak-middleware"
+version = "0.1.0"
+dependencies = [
+ "bytes",
+ "prost",
+]
+
+[[package]]
 name = "teak-planning"
 version = "0.1.0"
 dependencies = [
@@ -475,13 +475,13 @@ dependencies = [
 name = "teak-robot"
 version = "0.1.0"
 dependencies = [
- "teak",
  "teak-control",
  "teak-dds",
  "teak-grid",
  "teak-localization",
  "teak-mapping",
  "teak-messages",
+ "teak-middleware",
  "teak-planning",
 ]
 

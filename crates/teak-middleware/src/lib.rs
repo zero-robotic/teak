@@ -1,11 +1,11 @@
 //! Shared primitives for Teak robot applications.
 //!
 //! ```
-//! use teak::TopicName;
+//! use teak_middleware::TopicName;
 //!
 //! let topic: TopicName = "/robot/lidar/scan".parse()?;
 //! assert_eq!(topic.as_str(), "/robot/lidar/scan");
-//! # Ok::<(), teak::TopicNameError>(())
+//! # Ok::<(), teak_middleware::TopicNameError>(())
 //! ```
 
 mod backend;

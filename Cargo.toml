@@ -10,5 +10,5 @@ license = "Apache-2.0"
 [workspace.dependencies]
 teak-grid = { path = "crates/teak-grid" }
 prost = "0.14"
-teak = { path = "crates/teak" }
+teak-middleware = { path = "crates/teak-middleware" }
 teak-messages = { path = "crates/teak-messages" }

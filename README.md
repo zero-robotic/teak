@@ -1,13 +1,13 @@
 # teak
 
-Teak is a Rust workspace for robot middleware, navigation algorithms, and a simulated robot application. The middleware SDK lives in `crates/teak`. It provides `TopicName`
+Teak is a Rust workspace for robot middleware, navigation algorithms, and a simulated robot application. The middleware SDK lives in `crates/teak-middleware`. It provides `TopicName`
 for absolute topic names and `Codec<T>` for encoding and decoding messages.
 The built-in `ProtobufCodec` supports types implementing `prost::Message + Default`.
 
 ```rust
-use teak::TopicName;
+use teak_middleware::TopicName;
 
-fn main() -> Result<(), teak::TopicNameError> {
+fn main() -> Result<(), teak_middleware::TopicNameError> {
     let topic: TopicName = "/robot/lidar/scan".parse()?;
     println!("{topic}");
     Ok(())
@@ -27,7 +27,7 @@ Cargo generates a matching Rust file for each schema in `OUT_DIR`.
 
 | Package | Responsibility |
 | --- | --- |
-| `teak` | Typed topic registry, local publish/subscribe, codecs and stream framing |
+| `teak-middleware` | Typed topic registry, local publish/subscribe, codecs and stream framing |
 | `teak-dds` | Optional Dust DDS backend for named Protobuf messages |
 | `teak-messages` | Shared contracts, including planar poses, wheel travel, grid snapshots and waypoint paths |
 | `teak-localization` | Integrate contiguous differential-drive wheel intervals into odometry |
@@ -67,11 +67,11 @@ stream. Truncated frames and malformed payloads report errors.
 ## Nodes and local delivery
 
 `Node::new` joins the process-wide default `Context`. The first node initializes
-local delivery automatically. Call `teak::init()?` for eager local initialization.
+local delivery automatically. Call `teak_middleware::init()?` for eager local initialization.
 
 ```rust
-let clock = teak::Node::new("clock")?;
-let monitor = teak::Node::new("monitor")?;
+let clock = teak_middleware::Node::new("clock")?;
+let monitor = teak_middleware::Node::new("monitor")?;
 let publisher = clock.create_publisher::<u64>("/tick")?;
 let subscriber = monitor.create_subscriber::<u64>("/tick")?;
 publisher.publish(42);
@@ -80,7 +80,7 @@ assert_eq!(subscriber.try_recv().as_deref(), Some(&42));
 
 Node endpoints use named Protobuf types. Local delivery shares the typed value.
 `create_subscriber` keeps the latest sample. Use `create_subscriber_with_options`
-to set capacity and overflow policy. `teak::shutdown()` releases the process default.
+to set capacity and overflow policy. `teak_middleware::shutdown()` releases the process default.
 Existing nodes keep their context until dropped. For an isolated registry with
 arbitrary local Rust types, use `Context::new()` and `Context::topic::<T>`.
 
@@ -93,16 +93,16 @@ counts, and allow receivers to poll via `try_recv`. The process example uses
 
 ## DDS transport
 
-Configure DDS before creating the first node or calling `teak::init()`. Build the robot with `cargo run -p teak-robot --features dds -- simulate`
+Configure DDS before creating the first node or calling `teak_middleware::init()`. Build the robot with `cargo run -p teak-robot --features dds -- simulate`
 to also publish and receive over DDS. The default robot build has no DDS dependency.
 
 ```rust
-use teak::Node;
+use teak_middleware::Node;
 use teak_dds::{DdsConfig, DdsTransport};
 use teak_messages::Pose;
 
 let config = DdsConfig { domain_id: 7, ..Default::default() };
-teak::init_with_transport(DdsTransport::new(config)?)?;
+teak_middleware::init_with_transport(DdsTransport::new(config)?)?;
 let node = Node::new("localization")?;
 let poses = node.create_publisher::<Pose>("/localization/pose")?;
 ```
@@ -114,7 +114,7 @@ reliable delivery, volatile durability and KeepLast(16). Allow time for discover
 before sending one-shot messages. Local delivery counts describe subscriber
 queues. Check `Delivery::transport_error` for synchronous write failures.
 
-To add a node backend, implement `teak::FrameTransport` in a separate crate. Its
+To add a node backend, implement `teak_middleware::FrameTransport` in a separate crate. Its
 `open_frame` method returns the outgoing writer and receives a callback for incoming
 samples. Filter self-originated samples because Teak already delivers locally.
 

@@ -5,7 +5,7 @@ use prost::Message;
 /// Encodes and decodes raw Protobuf payloads for prost message types.
 ///
 /// ```
-/// use teak::{Codec, ProtobufCodec};
+/// use teak_middleware::{Codec, ProtobufCodec};
 ///
 /// #[derive(Clone, PartialEq, prost::Message)]
 /// struct RobotState {

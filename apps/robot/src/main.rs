@@ -3,10 +3,10 @@ use std::{
     error::Error,
     io::{self, Write},
 };
-use teak::{Node, ProtobufCodec, Publisher, transport};
 use teak_control::Tracker;
 use teak_localization::Odometry;
 use teak_messages::{Cell, Grid, Path, Pose, RangeHit, Velocity, WheelDelta};
+use teak_middleware::{Node, ProtobufCodec, Publisher, transport};
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 const TRACK_M: f64 = 0.4;
@@ -30,7 +30,7 @@ fn publish<T>(publisher: &Publisher<T>, message: T) -> Result<()> {
 
 fn simulate() -> Result<()> {
     #[cfg(feature = "dds")]
-    teak::init_with_transport(teak_dds::DdsTransport::new(Default::default())?)?;
+    teak_middleware::init_with_transport(teak_dds::DdsTransport::new(Default::default())?)?;
     let drive = Node::new("drive")?;
     let localization = Node::new("localization")?;
     let mapping = Node::new("mapping")?;
@@ -136,7 +136,7 @@ fn main() -> Result<()> {
     match std::env::args().nth(1).as_deref() {
         None | Some("simulate") => {
             let result = simulate();
-            teak::shutdown();
+            teak_middleware::shutdown();
             result
         }
         Some("write-wheels") => write_wheels(),

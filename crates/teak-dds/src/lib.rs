@@ -15,7 +15,7 @@ use dust_dds::{
 use participant::Participant;
 pub use qos::{DdsConfig, Reliability};
 use std::sync::Arc;
-use teak::{FrameTransport, FrameWriter, TopicName, TopicTypeMismatch};
+use teak_middleware::{FrameTransport, FrameWriter, TopicName, TopicTypeMismatch};
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {

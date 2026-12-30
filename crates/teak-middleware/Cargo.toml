@@ -1,5 +1,5 @@
 [package]
-name = "teak"
+name = "teak-middleware"
 version.workspace = true
 edition.workspace = true
 description = "Primitives for building robot applications in Rust"

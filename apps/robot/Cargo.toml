@@ -10,7 +10,7 @@ dds = ["dep:teak-dds"]
 [dependencies]
 teak-dds = { path = "../../crates/teak-dds", optional = true }
 teak-messages.workspace = true
-teak.workspace = true
+teak-middleware.workspace = true
 teak-localization = { path = "../../crates/teak-localization" }
 teak-mapping = { path = "../../crates/teak-mapping" }
 teak-planning = { path = "../../crates/teak-planning" }
